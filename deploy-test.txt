@@ -1,0 +1,1 @@
+Lectia - Verificació de la connexió institucional amb Cloudflare.
