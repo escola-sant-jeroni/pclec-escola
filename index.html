@@ -313,19 +313,20 @@ let entering=false;
 $('enter').onclick=async()=>{
  if(entering)return;
  const role=$('role').value;
- if(role!=='admin'){enterApp(role);return;}
+ if(role==='pupil'){enterApp(role);return;}
+ if(role!=='admin'&&role!=='teacher')return;
  const username=$('user').value.trim().toLowerCase();
- const email=username==='coordinacio'?'coordinacio@lectia.invalid':username==='jordi.miro'?'jordi.miro@santjeroni.org':username;
+ const email=role==='teacher'?(username.includes('@')?username:username+'@lectia.invalid'):username==='coordinacio'?'coordinacio@lectia.invalid':username==='jordi.miro'?'jordi.miro@santjeroni.org':username;
  const password=$('password').value;
- if(!email||!password){alert('Introdueix usuari i contrasenya.');return;}
+ if(!username||!password){alert('Introdueix usuari i contrasenya.');return;}
  entering=true;$('enter').disabled=true;$('role').disabled=true;
  try{
   const fb=await import('./firebase-lectia.js');
   const profile=await fb.login(email,password);
-  if(profile.role!=='coordinator'){await fb.logout();throw new Error('Perfil no autoritzat');}
+  if(profile.role!==(role==='admin'?'coordinator':'teacher')){await fb.logout();throw new Error('Perfil no autoritzat');}
   if($('overlay').classList.contains('hide')){await fb.logout();return;}
-  firebaseSession=fb;$('password').value='';enterApp('admin');
- }catch(error){alert('No s’ha pogut accedir a coordinació. Comprova les credencials i la connexió.');}
+  firebaseSession=fb;$('password').value='';enterApp(role);
+ }catch(error){alert('No s’ha pogut accedir amb aquest perfil. Comprova les credencials i la connexió.');}
  finally{entering=false;$('enter').disabled=false;$('role').disabled=false;}
 };
 $('logout').onclick=async()=>{if(firebaseSession){try{await firebaseSession.logout();firebaseSession=null;}catch(e){alert('No s’ha pogut tancar la sessió. Torna-ho a provar.');return;}}activeRole=null;loginClose();$('private').classList.add('hide');$('public').classList.remove('hide');$('adminmain').innerHTML='';$('iconnav').innerHTML='';$('password').value=''};
