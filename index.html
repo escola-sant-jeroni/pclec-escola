@@ -68,7 +68,7 @@ $('closeCenter').onclick=centerClose;$('centerOverlay').onclick=e=>{if(e.target=
 $('overlay').onclick=e=>{if(e.target===$('overlay'))loginClose()};
 $('openMenu').onclick=()=>alert('Menú públic pendent de completar.');
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-lang]').forEach(x=>x.classList.remove('active'));b.classList.add('active')});
-const pupils=[['50001','Marina','Ferrer Solé','mferrer','F','3P','A'],['50002','Pau','Roca Vidal','proca','M','3P','A'],['50003','Júlia','Serra Costa','jserra','F','4P','B'],['50004','Marc','Pons Rius','mpons','M','5P','A'],['50005','Aina','Font Puig','afont','F','6P','B']];
+const pupils=[['50001','Marina','Ferrer Solé','marinafs','F','3P','A'],['50002','Pau','Roca Vidal','proca','M','3P','A'],['50003','Júlia','Serra Costa','jserra','F','4P','B'],['50004','Marc','Pons Rius','mpons','M','5P','A'],['50005','Aina','Font Puig','afont','F','6P','B']];
 let activeRole=null;
 const savedUsersKey='pclec_usuaris_ficticis_demo_v1';
 try{const stored=JSON.parse(localStorage.getItem(savedUsersKey)||'{}');pupils.forEach(p=>{const v=stored[p[0]];if(v&&Array.isArray(v)&&v.length===8&&v[0]===p[0]&&v[3]===p[3]){for(let i of [1,2,4,5,6,7])p[i]=v[i]}})}catch(e){}
@@ -87,6 +87,8 @@ const rosterKey='pclec_roster_v2';
 let teachers=[['60001','Docent','Demostració','ddemo','docent@example.invalid']];
 let nextUserId=70000;
 try{const r=JSON.parse(localStorage.getItem(rosterKey)||'null');if(r){pupils.splice(0,pupils.length,...r.pupils);teachers=r.teachers;nextUserId=r.nextUserId}}catch(e){}
+// Migració del compte fictici existent, conservant el seu ID i resultats.
+const marinaDemo=pupils.find(p=>p[0]==='50001'&&p[3]==='mferrer');if(marinaDemo)marinaDemo[3]='marinafs';
 function persistRoster(){localStorage.setItem(rosterKey,JSON.stringify({pupils,teachers,nextUserId}))}
 function parseRosterCSV(text){
  text=text.replace(/^\uFEFF/,'');const rows=[];let row=[],cell='',quoted=false,closed=false;const sep=text.split(/\r?\n/,1)[0].includes(';')?';':',';
@@ -307,25 +309,25 @@ function showResults(){
  $('rdemo').checked=demoMode;function refreshDemo(){rows=buildRows();$('rdemolabel').textContent=demoMode?'SIMULACIÓ · No són resultats reals':'';render()}$('rdemo').onchange=()=>{demoMode=$('rdemo').checked;refreshDemo()};['rlang','rlevel','rgroup','rapp','rmode','rread'].forEach(id=>$(id).onchange=render);refreshDemo();
 }
 
-function enterApp(role){if($('centerChoice').value!=='08027146'){loginClose();$('openLogin').click();return}if(role==='pupil'&&!pupils.some(p=>p[3].toLowerCase()===$('user').value.trim().toLowerCase())){alert('Usuari fictici no reconegut. Per provar Marina, escriu mferrer.');return}activeRole=role;$('activeProfile').textContent=({admin:'Coordinació',teacher:'Docent',pupil:'Alumnat'})[role];loginClose();$('public').classList.add('hide');$('private').classList.remove('hide');if(role==='pupil'){const username=$('user').value.trim().toLowerCase();const pupil=pupils.find(p=>p[3].toLowerCase()===username);if(!pupil){alert("Usuari fictici no reconegut.");return}showPupil(pupil);return}$('iconnav').innerHTML='';sections.forEach(([icon,name],i)=>{const b=document.createElement('button');b.textContent=icon;b.title=name;b.setAttribute('aria-label',name);b.onclick=()=>showSection(i);$('iconnav').append(b)});showSection(0)}
+function enterApp(role){if($('centerChoice').value!=='08027146'){loginClose();$('openLogin').click();return}if(role==='pupil'&&!pupils.some(p=>p[3].toLowerCase()===$('user').value.trim().toLowerCase())){alert('Usuari fictici no reconegut. Per provar Marina, escriu marinafs.');return}activeRole=role;$('activeProfile').textContent=({admin:'Coordinació',teacher:'Docent',pupil:'Alumnat'})[role];loginClose();$('public').classList.add('hide');$('private').classList.remove('hide');if(role==='pupil'){const username=$('user').value.trim().toLowerCase();const pupil=pupils.find(p=>p[3].toLowerCase()===username);if(!pupil){alert("Usuari fictici no reconegut.");return}showPupil(pupil);return}$('iconnav').innerHTML='';sections.forEach(([icon,name],i)=>{const b=document.createElement('button');b.textContent=icon;b.title=name;b.setAttribute('aria-label',name);b.onclick=()=>showSection(i);$('iconnav').append(b)});showSection(0)}
 let firebaseSession=null;
 let entering=false;
 $('enter').onclick=async()=>{
  if(entering)return;
  const role=$('role').value;
- if(role==='pupil'){enterApp(role);return;}
- if(role!=='admin'&&role!=='teacher')return;
+ if(!['admin','teacher','pupil'].includes(role))return;
  const username=$('user').value.trim().toLowerCase();
- const email=role==='teacher'?(username.includes('@')?username:username+'@lectia.invalid'):username==='coordinacio'?'coordinacio@lectia.invalid':username==='jordi.miro'?'jordi.miro@santjeroni.org':username;
+ const email=role!=='admin'?(username.includes('@')?username:username+'@lectia.invalid'):username==='coordinacio'?'coordinacio@lectia.invalid':username==='jordi.miro'?'jordi.miro@santjeroni.org':username;
  const password=$('password').value;
+ if(role==='pupil'&&!pupils.some(p=>p[3].toLowerCase()===username)){alert('Usuari fictici no reconegut.');return;}
  if(!username||!password){alert('Introdueix usuari i contrasenya.');return;}
  entering=true;$('enter').disabled=true;$('role').disabled=true;
  try{
   const fb=await import('./firebase-lectia.js');
   const profile=await fb.login(email,password);
-  if(profile.role!==(role==='admin'?'coordinator':'teacher')){await fb.logout();throw new Error('Perfil no autoritzat');}
+  if(profile.role!==({admin:'coordinator',teacher:'teacher',pupil:'student'}[role])){await fb.logout();throw new Error('Perfil no autoritzat');}
   if($('overlay').classList.contains('hide')){await fb.logout();return;}
-  firebaseSession=fb;$('password').value='';enterApp(role);
+  firebaseSession=fb;$('user').value=username;$('password').value='';enterApp(role);
  }catch(error){alert('No s’ha pogut accedir amb aquest perfil. Comprova les credencials i la connexió.');}
  finally{entering=false;$('enter').disabled=false;$('role').disabled=false;}
 };
